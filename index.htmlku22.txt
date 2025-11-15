@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sistem Penjualan Baju</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    margin: 20px;
+    background-color: #f4f4f4;
+    color: #333;
+}
+
+.container {
+    max-width: 900px;
+    margin: 0 auto;
+    background-color: #fff;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+}
+
+h1, h2 {
+    text-align: center;
+    color: #0056b3;
+}
+
+.form-group {
+    margin-bottom: 15px;
+}
+
+label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+}
+
+input[type="date"],
+input[type="text"],
+input[type="number"] {
+    width: calc(100% - 22px);
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-sizing: border-box;
+}
+
+button {
+    background-color: #007bff;
+    color: white;
+    padding: 10px 15px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 16px;
+    margin-right: 10px;
+}
+
+button:hover {
+    background-color: #0056b3;
+}
+
+#resetForm {
+    background-color: #6c757d;
+}
+
+#resetForm:hover {
+    background-color: #5a6268;
+}
+
+.table-controls {
+    margin-bottom: 15px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.table-controls select {
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+.table-controls button {
+    padding: 8px 12px;
+    font-size: 14px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+table, th, td {
+    border: 1px solid #ddd;
+}
+
+th, td {
+    padding: 10px;
+    text-align: left;
+}
+
+th {
+    background-color: #007bff;
+    color: white;
+    cursor: pointer;
+    position: relative;
+}
+
+th .sort-icon {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    opacity: 0.5;
+}
+
+th.asc .sort-icon::after {
+    content: ' ▲';
+}
+
+th.desc .sort-icon::after {
+    content: ' ▼';
+}
+
+tbody tr:nth-child(even) {
+    background-color: #f2f2f2;
+}
+
+tfoot {
+    font-weight: bold;
+    background-color: #e9ecef;
+}
+
+.delete-btn {
+    background-color: #dc3545;
+    color: white;
+    border: none;
+    padding: 5px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.delete-btn:hover {
+    background-color: #c82333;
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>Sistem Penjualan Baju</h1>
+    <form id="salesForm">
+        <div class="form-group">
+            <label for="transactionDate">Tanggal Transaksi</label>
+            <input type="date" id="transactionDate" required />
+        </div>
+        <div class="form-group">
+            <label for="productName">Nama Produk</label>
+            <input type="text" id="productName" required />
+        </div>
+        <div class="form-group">
+            <label for="quantity">Jumlah</label>
+            <input type="number" id="quantity" min="1" value="1" required />
+        </div>
+        <div class="form-group">
+            <label for="unitPrice">Harga Satuan</label>
+            <input type="number" id="unitPrice" min="0" step="0.01" value="0" required />
+        </div>
+        <div class="form-group">
+            <label for="totalPrice">Total Harga</label>
+            <input type="text" id="totalPrice" readonly />
+        </div>
+        <button type="submit">Tambah Penjualan</button>
+        <button type="button" id="resetForm">Reset</button>
+    </form>
+
+    <div class="table-controls">
+        <label for="sortColumn">Urutkan Berdasarkan:</label>
+        <select id="sortColumn">
+            <option value="transactionDate">Tanggal</option>
+            <option value="productName">Nama Produk</option>
+            <option value="quantity">Jumlah</option>
+            <option value="unitPrice">Harga Satuan</option>
+            <option value="totalPrice">Total Harga</option>
+        </select>
+        <button id="sortOrder">ASC</button>
+    </div>
+
+    <table id="salesTable">
+        <thead>
+            <tr>
+                <th>tanggal <span class="sort-icon" data-column="transactionDate"></span></th>
+                <th>nama produk <span class="sort-icon" data-column="productName"></span></th>
+                <th>jumlah <span class="sort-icon" data-column="quantity"></span></th>
+                <th>harga satuan <span class="sort-icon" data-column="unitPrice"></span></th>
+                <th>total harga <span class="sort-icon" data-column="totalPrice"></span></th>
+                <th>aksi</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+        <tfoot>
+            <tr>
+                <td colspan="4">Grand Total</td>
+                <td colspan="2" id="grandTotal">Rp 0</td>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const salesForm = document.getElementById('salesForm');
+    const transactionDateInput = document.getElementById('transactionDate');
+    const productNameInput = document.getElementById('productName');
+    const quantityInput = document.getElementById('quantity');
+    const unitPriceInput = document.getElementById('unitPrice');
+    const totalPriceInput = document.getElementById('totalPrice');
+    const resetFormBtn = document.getElementById('resetForm');
+    const salesTableBody = document.querySelector('#salesTable tbody');
+    const grandTotalElement = document.getElementById('grandTotal');
+    const sortColumnSelect = document.getElementById('sortColumn');
+    const sortOrderButton = document.getElementById('sortOrder');
+
+    let salesData = JSON.parse(localStorage.getItem('salesData')) || [];
+    let currentSortColumn = 'transactionDate';
+    let currentSortOrder = 'asc';
+
+    // Set default date to today
+    transactionDateInput.valueAsDate = new Date();
+
+    // Fungsi untuk menghitung total otomatis
+    function calculateTotalPrice() {
+        const quantity = parseInt(quantityInput.value);
+        const unitPrice = parseFloat(unitPriceInput.value);
+        if (!isNaN(quantity) && !isNaN(unitPrice)) {
+            totalPriceInput.value = (quantity * unitPrice).toLocaleString('id-ID');
+        } else {
+            totalPriceInput.value = '0';
+        }
+    }
+
+    quantityInput.addEventListener('input', calculateTotalPrice);
+    unitPriceInput.addEventListener('input', calculateTotalPrice);
+
+    // Initial calculation
+    calculateTotalPrice();
+
+    // Fungsi untuk menyimpan data ke Local Storage
+    function saveSalesData() {
+        localStorage.setItem('salesData', JSON.stringify(salesData));
+    }
+
+    // Fungsi untuk merender tabel
+    function renderTable() {
+        salesTableBody.innerHTML = '';
+        let grandTotal = 0;
+
+        // Sort data
+        const sortedData = [...salesData].sort((a, b) => {
+            let valA, valB;
+            if (currentSortColumn === 'transactionDate') {
+                valA = new Date(a[currentSortColumn]);
+                valB = new Date(b[currentSortColumn]);
+            } else if (currentSortColumn === 'quantity' || currentSortColumn === 'unitPrice' || currentSortColumn === 'totalPrice') {
+                valA = parseFloat(a[currentSortColumn]);
+                valB = parseFloat(b[currentSortColumn]);
+            } else {
+                valA = a[currentSortColumn].toLowerCase();
+                valB = b[currentSortColumn].toLowerCase();
+            }
+
+            if (valA < valB) return currentSortOrder === 'asc' ? -1 : 1;
+            if (valA > valB) return currentSortOrder === 'asc' ? 1 : -1;
+            return 0;
+        });
+
+        sortedData.forEach((item, index) => {
+            const row = salesTableBody.insertRow();
+            row.insertCell().textContent = item.transactionDate;
+            row.insertCell().textContent = item.productName;
+            row.insertCell().textContent = item.quantity;
+            row.insertCell().textContent = item.unitPrice.toLocaleString('id-ID');
+            row.insertCell().textContent = item.totalPrice.toLocaleString('id-ID');
+
+            const actionCell = row.insertCell();
+            const deleteButton = document.createElement('button');
+            deleteButton.textContent = 'Hapus';
+            deleteButton.classList.add('delete-btn');
+            deleteButton.addEventListener('click', () => deleteTransaction(item.id));
+            actionCell.appendChild(deleteButton);
+
+            grandTotal += item.totalPrice;
+        });
+
+        grandTotalElement.textContent = `Rp ${grandTotal.toLocaleString('id-ID')}`;
+        updateSortIcons();
+    }
+
+    // Fungsi untuk menambah transaksi
+    salesForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const newTransaction = {
+            id: Date.now(),
+            transactionDate: transactionDateInput.value,
+            productName: productNameInput.value,
+            quantity: parseInt(quantityInput.value),
+            unitPrice: parseFloat(unitPriceInput.value),
+            totalPrice: parseInt(quantityInput.value) * parseFloat(unitPriceInput.value)
+        };
+
+        salesData.push(newTransaction);
+        saveSalesData();
+        renderTable();
+        resetForm();
+    });
+
+    // Fungsi reset form
+    resetFormBtn.addEventListener('click', resetForm);
+
+    function resetForm() {
+        salesForm.reset();
+        transactionDateInput.valueAsDate = new Date();
+        quantityInput.value = 1;
+        unitPriceInput.value = 0;
+        calculateTotalPrice();
+    }
+
+    // Fungsi hapus transaksi
+    function deleteTransaction(id) {
+        if (confirm('Apakah Anda yakin ingin menghapus transaksi ini?')) {
+            salesData = salesData.filter(item => item.id !== id);
+            saveSalesData();
+            renderTable();
+        }
+    }
+
+    // Sorting tabel
+    sortColumnSelect.addEventListener('change', (e) => {
+        currentSortColumn = e.target.value;
+        renderTable();
+    });
+
+    sortOrderButton.addEventListener('click', () => {
+        currentSortOrder = currentSortOrder === 'asc' ? 'desc' : 'asc';
+        sortOrderButton.textContent = currentSortOrder.toUpperCase();
+        renderTable();
+    });
+
+    // Update ikon sort
+    function updateSortIcons() {
+        document.querySelectorAll('#salesTable th').forEach(header => {
+            header.classList.remove('asc', 'desc');
+            const column = header.querySelector('.sort-icon')?.dataset.column;
+            if (column === currentSortColumn) {
+                header.classList.add(currentSortOrder);
+            }
+        });
+    }
+
+    // Render awal
+    renderTable();
+});
+</script>
+</body>
+</html>
